@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vinyl for Sale</title>
+<title>My Vinyl Collection for Sale</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@ form label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
 </head>
 <body>
 <header><div class="wrap">
-  <div><h1>Vinyl for Sale</h1><p>Records from my collection, graded honestly. Add what you want to your list and send me an inquiry. I’ll reply with shipping and payment details.</p></div>
+  <div><h1>Vinyl for Sale</h1><p>Records from my collection, graded honestly. Add what you want to your list and send me an inquiry. US shipping - $5.99 a LP, +$1 for each additional LP. (2xLP = $6.99) If you buy bulk, I will give you a discount on shipping price. No shipping overseas. Will pay Venmo or Paypal. There is a link for each vinyl to Discogs to give me details on actual vinyl.</p></div>
   <button class="cartbtn" id="open">Your list (<span id="n">0</span>)</button>
 </div></header>
 <div class="bar"><div class="wrap">
@@ -100,6 +100,14 @@ let cart = []; try { cart = JSON.parse(localStorage.getItem("vinylCart")||"[]");
 const save = () => { try { localStorage.setItem("vinylCart", JSON.stringify(cart)); } catch(e){} };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const $$ = n => "$" + (n % 1 ? n.toFixed(2) : n);
+/* Shipping: $5.99 for the first disc, +$1 for every additional disc (a 2xLP counts as 2) */
+function discs(r){
+  return Math.max(1, r.f.split(" + ").reduce((n,p)=>{
+    const m = p.split(",")[0].trim().match(/^(?:(\d+)x)?(LP|7"|10"|12"|CD|Cass)$/);
+    return n + (m ? (+m[1]||1) : 0);
+  },0));
+}
+const ship = items => items.length ? 4.99 + items.reduce((s,r)=>s+discs(r),0) : 0;
 let shown = 48, list = [];
 
 const fs = $("fmt");
@@ -127,8 +135,10 @@ function drawCart(msg){
   $("n").textContent = cart.length; const items = cart.map(id => R.find(r=>r.id===id)).filter(Boolean);
   if(msg==="done"){ $("dbody").innerHTML = '<div class="done"><h2>Inquiry sent</h2><p>Thanks. I’ll email you soon about availability, shipping and payment.</p></div>'; return; }
   const tot = items.reduce((s,r)=>s+r.p,0);
-  $("dbody").innerHTML = items.length ? items.map(r=>`<div class="line"><div><b>${esc(r.t)}</b><br><span class="meta">${esc(r.a)}</span></div><div>${$$(r.p)}<br><button data-rm="${r.id}">Remove</button></div></div>`).join("") + `<div class="tot"><span>Records total</span><span>${$$(tot)}</span></div>
-    <p class="hint">Shipping is extra and will be quoted in my reply. Sending this doesn’t commit you to buy.</p>
+  $("dbody").innerHTML = items.length ? items.map(r=>`<div class="line"><div><b>${esc(r.t)}</b><br><span class="meta">${esc(r.a)}</span></div><div>${$$(r.p)}<br><button data-rm="${r.id}">Remove</button></div></div>`).join("") + `<div class="line"><span>Records</span><span>${$$(tot)}</span></div>
+    <div class="line"><span>Shipping (US)</span><span>${$$(ship(items))}</span></div>
+    <div class="tot"><span>Total</span><span>${$$(tot+ship(items))}</span></div>
+    <p class="hint">Shipping is US only. Buying in bulk? I may be able to lower the shipping price. Sending this doesn’t commit you to buy.</p>
     <form id="f"><label>Your name<input name="name" required autocomplete="name"></label>
     <label>Your email<input name="email" type="email" required autocomplete="email"></label>
     <label>Message (optional)<textarea name="message" rows="3" placeholder="Shipping address or country, questions, offers"></textarea></label>
@@ -137,7 +147,7 @@ function drawCart(msg){
 }
 function body(name,email,message){
   const items = cart.map(id=>R.find(r=>r.id===id)).filter(Boolean);
-  return `Name: ${name}\nEmail: ${email}\n\nRecords:\n` + items.map(r=>`- ${r.a} - ${r.t} (${r.c}) | Vinyl ${CL[r.mc]}, Sleeve ${CL[r.sc]} | ${$$(r.p)} | discogs.com/release/${r.id}`).join("\n") + `\n\nTotal: ${$$(items.reduce((s,r)=>s+r.p,0))}\n\nMessage: ${message||"(none)"}`;
+  return `Name: ${name}\nEmail: ${email}\n\nRecords:\n` + items.map(r=>`- ${r.a} - ${r.t} (${r.c}) | Vinyl ${CL[r.mc]}, Sleeve ${CL[r.sc]} | ${$$(r.p)} | discogs.com/release/${r.id}`).join("\n") + `\n\nRecords: ${$$(items.reduce((s,r)=>s+r.p,0))}\n\nShipping: ${$$(ship(items))}\n\nTotal: ${$$(items.reduce((s,r)=>s+r.p,0)+ship(items))}\n\nMessage: ${message||"(none)"}`;
 }
 document.addEventListener("click", e => {
   const t = e.target;
